@@ -57,3 +57,8 @@ label{display:block;margin-bottom:8px;color:var(--mt)}label input,label select,l
 .kbrand .kname{display:none;font-size:22px;font-weight:800;color:#fff;line-height:1.15;word-break:break-word}.kbrand.own .kname{display:block}.kbrand.own img{display:none}
 .kbrand{margin:0 4px 12px;display:flex;flex-direction:column;gap:6px}.kbrand img{width:100%;max-width:190px;height:auto;display:block}.kbrand small{margin:0 2px;color:#e6eeff;font-size:12px;font-weight:600;letter-spacing:.2px;opacity:1}
 @media(max-width:860px){.kbrand{margin:0 8px 0 0;flex:none}.kbrand img{height:30px;width:auto;max-width:none}.kbrand small{display:none}}
+
+/* garis scan bergerak naik-turun di dalam bingkai */
+@keyframes ln2move{0%,100%{top:28%}50%{top:72%}}
+.ln2{animation:ln2move 2.4s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.ln2{animation:none}}
