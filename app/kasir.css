@@ -61,4 +61,3 @@ label{display:block;margin-bottom:8px;color:var(--mt)}label input,label select,l
 /* garis scan bergerak naik-turun di dalam bingkai */
 @keyframes ln2move{0%,100%{top:28%}50%{top:72%}}
 .ln2{animation:ln2move 2.4s ease-in-out infinite}
-@media (prefers-reduced-motion:reduce){.ln2{animation:none}}
