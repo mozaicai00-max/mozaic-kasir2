@@ -1,0 +1,2 @@
+/* ===== START ===== */
+applyBrand();go('dash');
