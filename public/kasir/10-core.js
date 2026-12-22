@@ -10,7 +10,7 @@ let V='dash',cart=[],cf={q:'',cat:'',cd:0,tipe:'Umum',cust:'',note:'',pm:'Tunai'
 function mkSess(){return Auth.cashier()}
 const NPERM={dash:'menu',pos:'trx',prod:'prod',stok:'prod',riw:'hist',lap:'rep',pgl:'exp',cus:'menu',set:'set',multi:'set'};
 function mkOut(){Auth.logout();toast('Keluar dari akun kasir');go('dash')}
-function multi(){go('set')}
+function multi(){location.href='/multi-kasir'}
 function go(v){const c=mkSess(),ok=k=>!c||(k!='multi'&&c.perms&&c.perms[NPERM[k]]),vis=NAV.filter(n=>ok(n[0]));
 const bn=c?`<div class="mkb"><small>Login kasir</small><b>${esc(c.username)}</b><button type="button" onclick="mkOut()">Keluar</button></div>`:'';
 if(!vis.length){V=v;$('#nav').innerHTML=bn;$('#v').innerHTML='<div class="card empty">Akun ini belum punya hak akses ke menu mana pun. Minta admin mengatur hak akses, atau keluar dulu.</div>';return}

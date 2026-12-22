@@ -31,8 +31,10 @@ vercel --prod   # produksi
 ## Struktur proyek
 
 ```
-app/            layout, halaman, CSS asli (kasir.css)
-components/     Shell (sidebar + area konten) dan KasirLoader (memuat modul berurutan)
+app/(kasir)/    halaman Kasir ( / ) : layout, page, CSS asli (kasir.css)
+app/(multi)/    halaman Multi-Kasir ( /multi-kasir ) : layout sendiri + CSS sendiri (route group,
+                dimuat sebagai dokumen terpisah supaya CSS/variabel tidak bentrok dengan Kasir)
+components/     Shell + KasirLoader (Kasir), MultiKasirShell + MultiKasirLoader (Multi-Kasir)
 public/kasir/   modul aplikasi, dimuat berurutan oleh KasirLoader
   00-config.js      pengaturan (kunci storage, apiBase, syncEnabled)
   01-storage.js     Store.load / Store.save  <-- titik sambung database
@@ -42,6 +44,14 @@ public/kasir/   modul aplikasi, dimuat berurutan oleh KasirLoader
   20..96-*.js       fitur: dashboard, transaksi, scan, struk, produk, stok,
                     riwayat, pelanggan, laporan, pengeluaran, pengaturan
   99-boot.js        start
+public/multikasir/  modul Multi-Kasir, dimuat berurutan oleh MultiKasirLoader
+  00-config.js      pengaturan (kunci storage, alamat kasir utama)
+  01-storage.js     MKStore.load / MKStore.save  <-- titik sambung database Multi-Kasir
+  10-core.js        data S, helper, kuota slot, toast/modal, hash password
+  20-views.js       tab: daftar kasir, tambah kasir, share link, hak akses, paket, riwayat, uji login
+  30-actions.js     aksi tombol (edit, reset password, aktif/nonaktif, hapus, link undangan)
+  40-forms.js       form tambah kasir dan login kasir
+  99-boot.js        penjaga akses dan start
 public/vendor/  zxing.min.js (pemindai barcode cadangan, di-host sendiri)
 ```
 
@@ -50,11 +60,21 @@ script klasik berbagi satu state `S`, supaya logika kasir asli tidak berubah.
 
 ## Yang berbeda dari versi di dalam iframe
 
-Dihapus karena bergantung pada server Mozaic-AI-MM:
+Dihapus atau dinonaktifkan karena bergantung pada server Mozaic-AI-MM:
 - Semua `parent.*`, `postMessage`, dan `window.__ksTok` (pengguna kini langsung masuk).
-- Menu **Multi-Kasir** (akun kasir tambahan, link undangan, upgrade slot lewat QRIS Mozaic) dan halaman iframe-nya.
-- Pemeriksaan status pembayaran Multi-Kasir (`/api/pay/status`) beserta popup "Pembayaran diterima/ditolak".
-- Login kasir lewat undangan (`/api/kc/login`, `/api/kc/sync`) dan penggabungan data multi-perangkat.
+- Alur **Beli / perpanjang kasir tambahan** di Multi-Kasir (tagihan, unggah bukti bayar, validasi admin,
+  `/api/pay/*`): tombolnya nonaktif dengan pesan bahwa kasir tambahan berbayar hanya tersedia di situs resmi mozaic-ai-mm.com. Kuota gratis 3 kasir tetap normal.
+- Pemeriksaan status pembayaran dan popup "Pembayaran diterima/ditolak" (`/api/pay/status`).
+- Login kasir lewat server (`/api/kc/login`, `/api/kc/sync`) dan penggabungan data multi-perangkat.
+
+## Multi-Kasir (di /multi-kasir)
+
+Dibuka dari **Pengaturan Kasir → Kelola Multi-Kasir**. Semua berjalan di `localStorage`
+(kunci `mozaic_multikasir_v1`): tambah/ubah/hapus akun kasir, hak akses per kasir, link undangan, uji login, riwayat aktivitas.
+- Link undangan berbentuk `https://alamat-anda/#kasir=<token>`. Karena data lokal, link hanya berlaku di
+  browser yang sama dengan tempat admin membuatnya.
+- Kasir yang sedang login hanya melihat menu sesuai hak aksesnya dan tidak bisa membuka `/multi-kasir`.
+- Keamanan di sini hanya di sisi browser. Untuk keamanan nyata, hak akses dan login harus diperiksa di server.
 
 Semua fitur kasir lainnya tidak diubah. Kunci `localStorage` tetap `mozaic_kasir_v1`, jadi
 cadangan/data lama di browser yang sama tetap terbaca.
@@ -74,7 +94,7 @@ Buat file di `app/api/.../route.js`, lalu set `syncEnabled: true` di `public/kas
 | `POST /api/kasir/sync` | simpan/ambil seluruh state toko (`S`) | Paling berguna. Terima `{ks, ver}`, balas `{ok, saved, ver}` atau `{ok, full:true, ks, ver}` bila server lebih baru. Simpan di Vercel Postgres/KV/Supabase. |
 | `POST /api/kc/login` | login kasir tambahan | Balas `{ok, sess, c:{username, perms}, ks, ver}`. Perlu bagian Multi-Kasir ditulis ulang. |
 | `POST /api/kc/sync` | sinkron untuk kasir tambahan | Sama seperti `/api/kasir/sync` tetapi berbasis sesi. |
-| `POST /api/pay/status` | status pembayaran | Hanya perlu jika Anda menjual slot Multi-Kasir. |
+| `POST /api/pay/create`, `/api/pay/claim`, `/api/pay/status` | pembayaran slot kasir tambahan | Hanya jika Anda menjual slot Multi-Kasir. Lalu aktifkan lagi alur beli di `public/multikasir/20-views.js` (tab Paket & Upgrade). |
 
 Menyambung database untuk penyimpanan utama (bukan sekadar cadangan): ubah `Store.load()` dan `Store.save()`
 di `public/kasir/01-storage.js`. Bentuk data `S` (`prod, cust, tx, mv, held, seq, exp, set`) tetap sama.
