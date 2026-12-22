@@ -31,6 +31,10 @@ vercel --prod   # produksi
 ## Struktur proyek
 
 ```
+app/(auth)/     halaman /login (layout dan CSS sendiri)
+app/auth/       rute server: callback (tukar kode jadi sesi), signout, denied, me
+lib/            auth-config.js, supabase/{client,server,middleware}.js
+middleware.js   gerbang login: semua halaman wajib login kecuali /login dan /auth/*
 app/(kasir)/    halaman Kasir ( / ) : layout, page, CSS asli (kasir.css)
 app/(multi)/    halaman Multi-Kasir ( /multi-kasir ) : layout sendiri + CSS sendiri (route group,
                 dimuat sebagai dokumen terpisah supaya CSS/variabel tidak bentrok dengan Kasir)
@@ -61,7 +65,7 @@ script klasik berbagi satu state `S`, supaya logika kasir asli tidak berubah.
 ## Yang berbeda dari versi di dalam iframe
 
 Dihapus atau dinonaktifkan karena bergantung pada server Mozaic-AI-MM:
-- Semua `parent.*`, `postMessage`, dan `window.__ksTok` (pengguna kini langsung masuk).
+- Semua `parent.*`, `postMessage`, dan `window.__ksTok`. Pemilik kini masuk lewat **Google atau email** (lihat bagian Login).
 - Alur **Beli / perpanjang kasir tambahan** di Multi-Kasir (tagihan, unggah bukti bayar, validasi admin,
   `/api/pay/*`): tombolnya nonaktif dengan pesan bahwa kasir tambahan berbayar hanya tersedia di situs resmi mozaic-ai-mm.com. Kuota gratis 3 kasir tetap normal.
 - Pemeriksaan status pembayaran dan popup "Pembayaran diterima/ditolak" (`/api/pay/status`).
@@ -106,3 +110,35 @@ Login sungguhan: isi `Auth.session()` dan `Auth.cashier()` di `03-auth.js`; `cas
 - Data hanya ada di browser dan perangkat yang dipakai. Gunakan *Pengaturan → Unduh cadangan data* secara berkala.
 - Membersihkan data situs di browser akan menghapus data kasir.
 - Kamera untuk scan barcode butuh HTTPS (Vercel sudah HTTPS) atau `localhost`.
+
+## Login (Google atau email)
+
+Semua halaman dikunci oleh `middleware.js`. Pengguna belum login diarahkan ke `/login`, yang menawarkan
+**Masuk dengan Google** atau **tautan masuk lewat email** (tanpa password). Dibangun di atas Supabase Auth.
+
+### Pengaturan sekali jalan
+
+1. **Supabase**: buat project di supabase.com. Di *Project Settings → API* salin **Project URL** dan **anon public key**.
+2. **Google**: di console.cloud.google.com buat *OAuth client ID* (tipe Web application).
+   Isi *Authorized redirect URI* dengan `https://<ref-project>.supabase.co/auth/v1/callback`.
+   Salin Client ID dan Client Secret, lalu tempel di Supabase: *Authentication → Providers → Google → Enable*.
+3. **Alamat situs**: di Supabase *Authentication → URL Configuration* isi **Site URL** dengan alamat Vercel Anda dan
+   tambahkan ke **Redirect URLs**: `https://alamat-anda.vercel.app/auth/callback` dan `http://localhost:3000/auth/callback`.
+4. **Email**: *Authentication → Providers → Email* sudah aktif secara bawaan. Layanan email bawaan Supabase dibatasi
+   beberapa email per jam. Untuk dipakai sungguhan, pasang SMTP sendiri (*Authentication → SMTP Settings*).
+5. **Vercel**: di *Project → Settings → Environment Variables* isi
+   `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, dan (disarankan) `ALLOWED_EMAILS`,
+   lalu **Redeploy** (variabel `NEXT_PUBLIC_*` hanya terbaca saat build).
+6. **Lokal**: salin `.env.local.example` menjadi `.env.local` dan isi nilainya.
+
+### Perilaku penting
+
+- `ALLOWED_EMAILS` (pisahkan dengan koma, tidak peka huruf besar) membatasi siapa yang boleh masuk. Jika kosong,
+  semua akun yang berhasil login Google/email diterima.
+- Jika variabel Supabase belum diisi: di lokal (`npm run dev`) login dilewati, di produksi situs **terkunci** dan
+  `/login` menampilkan pesan "Login belum dikonfigurasi".
+- Tautan email harus dibuka di **browser yang sama** dengan tempat Anda memintanya.
+- Hanya gunakan **anon key** (publik). Jangan pernah menaruh `service_role key` di proyek ini.
+- Login hanya memastikan siapa yang masuk. Data kasir tetap tersimpan di browser (bukan per akun), dan berkas JS di
+  `/kasir/` dan `/multikasir/` tetap bisa diunduh siapa saja (tidak ada rahasia di dalamnya).
+- Kasir yang memakai link undangan perlu sesi login pemilik di browser yang sama.
