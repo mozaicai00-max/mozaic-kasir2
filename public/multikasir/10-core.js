@@ -2,6 +2,8 @@ const PERMS=[["menu","Mengakses menu transaksi",1],["trx","Melakukan transaksi",
 let S=MKStore.load();
 if(!S)S={cashiers:[],invites:[],extra:0,purchases:[],logs:[],seq:0,session:null};
 const save=()=>MKStore.save(S);
+/* Muat ulang data terbaru dari storage (mis. setelah tab lain mengubahnya). */
+const reloadS=()=>{const n=MKStore.load();if(!n)return;S=n;["cashiers","invites","purchases","logs","subs"].forEach(k=>{if(!S[k])S[k]=[]})};
 const $=s=>document.querySelector(s);
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=t=>new Date(t).toLocaleString("id-ID");

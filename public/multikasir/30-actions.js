@@ -21,6 +21,6 @@ async cleanLog(b){const d=+b.dataset.d,cut=Date.now()-d*864e5,old=d?S.logs.filte
 async cleanInv(){const d=deadInv();if(!d.length)return toast("Tidak ada link yang perlu dibersihkan");if(!await ask(`Hapus ${d.length} link yang sudah dicabut, kedaluwarsa, atau habis? Link yang masih aktif tidak ikut terhapus.`))return;const ids=new Set(d.map(x=>x.id));S.invites=S.invites.filter(i=>!ids.has(i.id));log("Bersihkan link",d.length+" link");done(d.length+" link dibersihkan")},
 itog(b){const i=S.invites.find(x=>x.id===b.dataset.i);i.status=i.status==="on"?"off":"on";log("Ubah link",`${i.id} → ${i.status}`);done("Link diperbarui")},
 async rv(b){if(!await ask("Cabut link ini? Link tidak bisa diaktifkan lagi."))return;S.invites.find(x=>x.id===b.dataset.i).status="revoked";log("Cabut link",b.dataset.i);done("Link dicabut")},
-open(){const raw=$("#lk").value.trim();const m=raw.match(/(?:\/kasir\/invite\/|#kasir=)([0-9a-f]{32})\/?$/);const i=m&&S.invites.find(x=>x.token===m[1]);
+open(){reloadS();const raw=$("#lk").value.trim();const m=raw.match(/(?:\/kasir\/invite\/|#kasir=)([0-9a-f]{32})\/?$/);const i=m&&S.invites.find(x=>x.token===m[1]);
 if(!i)view={ok:false,msg:"Link tidak dikenal."};else{const st=invSt(i);view=st[0]==="Aktif"?{ok:true,msg:"Undangan valid. Silakan login dengan akun yang dibuat admin.",inv:i.id}:{ok:false,msg:"Link tidak dapat dipakai: "+st[0]}}render()},
 out(){const c=byId(S.session.id);log("Logout",c.username);S.session=null;view=null;done("Anda telah logout")}};

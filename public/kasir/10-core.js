@@ -10,7 +10,13 @@ let V='dash',cart=[],cf={q:'',cat:'',cd:0,tipe:'Umum',cust:'',note:'',pm:'Tunai'
 function mkSess(){return Auth.cashier()}
 const NPERM={dash:'menu',pos:'trx',prod:'prod',stok:'prod',riw:'hist',lap:'rep',pgl:'exp',cus:'menu',set:'set',multi:'set'};
 function mkOut(){Auth.logout();toast('Keluar dari akun kasir');go('dash')}
-function multi(){location.href='/multi-kasir'}
+function multi(){
+  const open=()=>{location.href='/multi-kasir'};
+  let seen=false;try{seen=sessionStorage.getItem('mz_mk_info')==='1'}catch(e){}
+  if(seen)return open();
+  const m=modal(`<h3>Fitur Multi-Kasir</h3><p>Di situs demo ini, Multi-Kasir hanya untuk melihat tampilan dan menu. Untuk tambah kasir, kirim undangan, dan login kasir dari perangkat lain secara penuh dan lancar, gunakan situs resmi mozaic-ai-mm.com.</p><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="b p" type="button" id="mkok">Mengerti, lanjutkan</button></div>`);
+  m.querySelector('#mkok').onclick=()=>{try{sessionStorage.setItem('mz_mk_info','1')}catch(e){}m.remove();open()};
+}
 function go(v){const c=mkSess(),ok=k=>!c||(k!='multi'&&c.perms&&c.perms[NPERM[k]]),vis=NAV.filter(n=>ok(n[0]));
 const bn=c?`<div class="mkb"><small>Login kasir</small><b>${esc(c.username)}</b><button type="button" onclick="mkOut()">Keluar</button></div>`:'';
 if(!vis.length){V=v;$('#nav').innerHTML=bn;$('#v').innerHTML='<div class="card empty">Akun ini belum punya hak akses ke menu mana pun. Minta admin mengatur hak akses, atau keluar dulu.</div>';return}

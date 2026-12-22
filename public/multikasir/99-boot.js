@@ -6,4 +6,12 @@ if(!i)view={ok:false,msg:"Link undangan ini tidak dikenal di browser ini. Buka l
 else{const st=invSt(i);view=st[0]==="Aktif"?{ok:true,msg:"Undangan valid. Silakan login dengan akun yang dibuat admin.",inv:i.id}:{ok:false,msg:"Link tidak dapat dipakai: "+st[0]}}
 try{localStorage.removeItem("mz_ks_inv")}catch(e){}try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}}catch(e){}})();
 render();
+/* Sinkron antar tab: kalau tab lain mengubah data, ambil versi terbaru supaya tidak memakai data usang. */
+window.addEventListener("storage",e=>{
+  if(e.key!==MK_CONFIG.storageKey)return;
+  reloadS();
+  const a=document.activeElement;
+  if(document.querySelector(".ov")||(a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)))return; // jangan ganggu yang sedang mengetik
+  render();
+});
 }
