@@ -8,7 +8,7 @@ window.Auth = (function () {
   try {
     fetch('/auth/me', { credentials: 'same-origin' })
       .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (j) { if (j && j.email) acct = j; })
+      .then(function (j) { if (j && (j.email || j.anonymous)) acct = j; })
       .catch(function () {});
   } catch (e) {}
   function read() { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } }

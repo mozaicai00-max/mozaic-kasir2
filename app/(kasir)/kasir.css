@@ -61,3 +61,8 @@ label{display:block;margin-bottom:8px;color:var(--mt)}label input,label select,l
 /* garis scan bergerak naik-turun di dalam bingkai */
 @keyframes ln2move{0%,100%{top:28%}50%{top:72%}}
 .ln2{animation:ln2move 2.4s ease-in-out infinite}
+
+/* lencana status sinkron di sidebar */
+.syncb{margin:12px 14px 0;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.16);color:#fff;font-size:12px;line-height:1.35;word-break:break-word}
+.syncb.offline{background:rgba(255,160,0,.35)}.syncb.denied{background:rgba(255,60,60,.4)}
+@media(max-width:860px){.syncb{display:none}}

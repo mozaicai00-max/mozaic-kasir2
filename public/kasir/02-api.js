@@ -19,23 +19,6 @@ window.Api = (function () {
   return {
     post: post,
     login: function (b) { return post('/api/kc/login', b); },       // opsional: login kasir tambahan
-    sync: function (b) { return post('/api/kasir/sync', b); },      // opsional: sinkron data toko
     payStatus: function (b) { return post('/api/pay/status', b); }  // opsional: status pembayaran
-  };
-})();
-
-/* Sinkronisasi opsional. Default mati (syncEnabled:false) sehingga tidak ada request sama sekali.
-   Saat dinyalakan, kegagalan hanya diabaikan; data tetap aman di localStorage. */
-window.Sync = (function () {
-  var C = window.KASIR_CONFIG, tm = 0, ver = 0;
-  function run() {
-    if (!C.syncEnabled || typeof S === 'undefined') return;
-    window.Api.sync({ ks: S, ver: ver }).then(function (j) {
-      if (j && j.ok && j.ver != null) ver = j.ver;
-    });
-  }
-  return {
-    mark: function () { if (!C.syncEnabled) return; clearTimeout(tm); tm = setTimeout(run, C.syncDebounceMs); },
-    now: run, start: function () {}, stop: function () { clearTimeout(tm); }
   };
 })();

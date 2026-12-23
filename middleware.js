@@ -21,8 +21,9 @@ export async function middleware(request) {
   };
 
   if (!user) return path === '/login' ? response() : to('/login');
-  if (!isAllowed(user.email)) return to('/auth/denied');
-  if (path === '/login') return to('/');
+  // ALLOWED_EMAILS hanya membatasi akun email/Google. Tamu (anonim) masuk lewat Room ID + password.
+  if (!user.is_anonymous && !isAllowed(user.email)) return to('/auth/denied');
+  if (path === '/login') return to('/ruang');
   return response();
 }
 

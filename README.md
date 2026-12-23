@@ -31,7 +31,8 @@ vercel --prod   # produksi
 ## Struktur proyek
 
 ```
-app/(auth)/     halaman /login (layout dan CSS sendiri)
+app/(auth)/     halaman /login (Slide 1) dan /ruang (Slide 2), layout dan CSS sendiri
+supabase/       schema.sql: tabel, aturan akses (RLS), dan fungsi untuk ruang sinkron
 app/auth/       rute server: callback (tukar kode jadi sesi), signout, denied, me
 lib/            auth-config.js, supabase/{client,server,middleware}.js
 middleware.js   gerbang login: semua halaman wajib login kecuali /login dan /auth/*
@@ -40,10 +41,12 @@ app/(multi)/    halaman Multi-Kasir ( /multi-kasir ) : layout sendiri + CSS send
                 dimuat sebagai dokumen terpisah supaya CSS/variabel tidak bentrok dengan Kasir)
 components/     Shell + KasirLoader (Kasir), MultiKasirShell + MultiKasirLoader (Multi-Kasir)
 public/kasir/   modul aplikasi, dimuat berurutan oleh KasirLoader
-  00-config.js      pengaturan (kunci storage, apiBase, syncEnabled)
+  00-config.js      pengaturan (kunci storage, ruang aktif, jeda polling)
   01-storage.js     Store.load / Store.save  <-- titik sambung database
-  02-api.js         Api (fetch aman) dan Sync (opsional, default mati)
-  03-auth.js        Auth lokal (pengguna langsung masuk sebagai pemilik)
+  02-api.js         Api (fetch aman, tidak pernah melempar error)
+  03-auth.js        Auth: akun login (/auth/me), keluar akun, sesi kasir lokal
+  04-merge.js       penggabungan 3 arah data kasir antar perangkat
+  05-sync.js        Sync: simpan/ambil data ruang, real-time + polling, mode offline
   10-core.js        state S, helper, navigasi go(), form(), modal()
   20..96-*.js       fitur: dashboard, transaksi, scan, struk, produk, stok,
                     riwayat, pelanggan, laporan, pengeluaran, pengaturan
@@ -83,27 +86,40 @@ Dibuka dari **Pengaturan Kasir → Kelola Multi-Kasir**. Semua berjalan di `loca
 Semua fitur kasir lainnya tidak diubah. Kunci `localStorage` tetap `mozaic_kasir_v1`, jadi
 cadangan/data lama di browser yang sama tetap terbaca.
 
-## Fallback API
+## Sinkron data antar perangkat (ruang)
 
-`Api.post()` tidak pernah melempar error. Jika endpoint 404/405, jaringan gagal, atau timeout,
-hasilnya `{ok:false,_nf:true}` dan endpoint itu dilewati sampai halaman dimuat ulang.
-Sinkronisasi (`Sync`) default **mati**, jadi tidak ada request jaringan sama sekali.
+Alur masuk: **Slide 1** `/login` (Google, email, atau **Lanjut Tanpa Login**) lalu **Slide 2** `/ruang`
+(ID Ruang + Password Ruang). Semua perangkat dengan kombinasi yang sama berbagi data kasir yang sama
+secara real-time, walau akunnya berbeda atau tanpa login.
 
-## Bagian yang sebaiknya jadi API route Vercel
+- Ruang belum ada: dibuat otomatis dengan password yang diketik (data kasir perangkat itu menjadi isi awal ruang).
+- Ruang sudah ada: password dicek di database (bcrypt). Cocok: langsung terhubung.
+- "Pakai tanpa ruang" tetap tersedia: data hanya di perangkat itu dan tidak masuk ke database.
+- Data tetap disimpan di localStorage sebagai cache, jadi kasir bisa jualan saat offline dan menyinkronkan sendiri saat tersambung.
 
-Buat file di `app/api/.../route.js`, lalu set `syncEnabled: true` di `public/kasir/00-config.js`.
+### Pengaturan database (sekali jalan)
 
-| Endpoint | Fungsi | Catatan |
-|---|---|---|
-| `POST /api/kasir/sync` | simpan/ambil seluruh state toko (`S`) | Paling berguna. Terima `{ks, ver}`, balas `{ok, saved, ver}` atau `{ok, full:true, ks, ver}` bila server lebih baru. Simpan di Vercel Postgres/KV/Supabase. |
-| `POST /api/kc/login` | login kasir tambahan | Balas `{ok, sess, c:{username, perms}, ks, ver}`. Perlu bagian Multi-Kasir ditulis ulang. |
-| `POST /api/kc/sync` | sinkron untuk kasir tambahan | Sama seperti `/api/kasir/sync` tetapi berbasis sesi. |
-| `POST /api/pay/create`, `/api/pay/claim`, `/api/pay/status` | pembayaran slot kasir tambahan | Hanya jika Anda menjual slot Multi-Kasir. Lalu aktifkan lagi alur beli di `public/multikasir/20-views.js` (tab Paket & Upgrade). |
+1. Supabase: **SQL Editor, New query**, tempel seluruh isi `supabase/schema.sql`, lalu **Run** (aman dijalankan ulang).
+2. Supabase: **Authentication, Sign In / Providers**, aktifkan **Allow anonymous sign-ins** (untuk tombol "Lanjut Tanpa Login").
+3. Tidak ada variabel Vercel baru. Variabel Supabase yang sudah ada tetap dipakai. Setelah deploy, tes di dua perangkat.
 
-Menyambung database untuk penyimpanan utama (bukan sekadar cadangan): ubah `Store.load()` dan `Store.save()`
-di `public/kasir/01-storage.js`. Bentuk data `S` (`prod, cust, tx, mv, held, seq, exp, set`) tetap sama.
-Login sungguhan: isi `Auth.session()` dan `Auth.cashier()` di `03-auth.js`; `cashier()` boleh mengembalikan
-`{username, perms:{menu,trx,prod,hist,rep,exp,set}}` untuk membatasi menu.
+### Cara kerja dan keamanan
+
+- Klien **tidak pernah** membaca atau menulis tabel langsung. Semua lewat fungsi SQL (`join_room`, `get_state`, `save_state`, dst.),
+  dan hanya anggota ruang yang bisa mengakses datanya (Row Level Security). Password disimpan sebagai bcrypt.
+- Anti tebak password: 5 kali salah per pengguna atau 12 kali per ruang dalam 10 menit mengunci sementara.
+- Dua perangkat yang mengubah data bersamaan digabung otomatis (`public/kasir/04-merge.js`): transaksi dan produk
+  dari kedua sisi dipertahankan, stok digabung sebagai selisih (jual 1 di A dan 2 di B = stok berkurang 3),
+  dan bila nomor transaksi kembar, nomor transaksi yang baru dibuat belakangan diganti nomor berikutnya.
+- Real-time memakai Supabase Realtime. Bila terputus, polling tiap 8 detik menjadi cadangan.
+- `ALLOWED_EMAILS` hanya membatasi akun Google/email. Tamu masuk lewat Room ID + password.
+
+### Batasan
+
+- Data Multi-Kasir (akun kasir tambahan dan link undangan) tetap lokal per perangkat, belum ikut tersinkron.
+- Bila dua perangkat mengubah kolom yang sama persis dalam waktu bersamaan, perubahan perangkat yang terakhir menggabung yang dipakai.
+- Pembatalan transaksi yang sama di dua perangkat bersamaan dapat menambah stok dua kali.
+- Batas ukuran data ruang 12 MB (termasuk logo dan gambar QRIS toko). Penyimpanan browser ±5 MB per alamat.
 
 ## Catatan
 

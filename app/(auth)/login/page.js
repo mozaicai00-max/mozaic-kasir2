@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/client';
 import { authConfigured } from '@/lib/auth-config';
 
 const ERRORS = {
+  tamu: 'Login tamu belum diaktifkan oleh admin. Pakai Google atau email dulu.',
   gagal: 'Login tidak berhasil. Coba lagi, dan untuk tautan email buka di browser yang sama dengan tempat Anda memintanya.',
   denied: 'Akun ini tidak diizinkan masuk. Gunakan akun lain atau hubungi admin.'
 };
@@ -47,6 +48,13 @@ export default function LoginPage() {
     if (error) { setBusy(false); setMsg({ t: 'bad', s: 'Tidak bisa memulai login Google. Coba lagi.' }); }
   };
 
+  const tamu = async () => {
+    setBusy(true); setMsg(null);
+    const { error } = await createClient().auth.signInAnonymously();
+    if (error) { setBusy(false); setMsg({ t: 'bad', s: ERRORS.tamu }); return; }
+    window.location.href = '/ruang';
+  };
+
   const kirim = async (ev) => {
     ev.preventDefault();
     const v = email.trim();
@@ -66,8 +74,9 @@ export default function LoginPage() {
     <div className="lg">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/logo.png" alt="Kasir Mozaic" />
+      <p className="step">Langkah 1 dari 2</p>
       <h1>Masuk ke Mozaic Kasir</h1>
-      <p className="sub">Masuk dengan akun Google atau email Anda.</p>
+      <p className="sub">Masuk dengan akun Google atau email, atau lanjut tanpa login.</p>
 
       <button type="button" className="btn" onClick={google} disabled={busy}>
         <GoogleIcon /> Masuk dengan Google
@@ -81,8 +90,11 @@ export default function LoginPage() {
         <button type="submit" className="btn p" disabled={busy}>Kirim tautan masuk</button>
       </form>
 
+      <div className="or">atau</div>
+      <button type="button" className="btn" onClick={tamu} disabled={busy}>Lanjut Tanpa Login</button>
+
       {msg && <div className={`msg ${msg.t}`} role="status">{msg.s}</div>}
-      <p className="fine">Tanpa password. Kami mengirim tautan sekali pakai ke email Anda.</p>
+      <p className="fine">Tanpa password. Tautan sekali pakai dikirim ke email Anda. Tanpa login, Anda tetap bisa bergabung ke ruang dengan Room ID dan password.</p>
     </div>
   );
 }

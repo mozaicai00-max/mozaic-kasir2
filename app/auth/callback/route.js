@@ -11,5 +11,5 @@ export async function GET(request) {
   if (!code || url.searchParams.get('error')) return fail();
   const supabase = await createClient();
   const { error } = await supabase.auth.exchangeCodeForSession(code);
-  return error ? fail() : NextResponse.redirect(new URL('/', url.origin));
+  return error ? fail() : NextResponse.redirect(new URL('/ruang', url.origin));
 }

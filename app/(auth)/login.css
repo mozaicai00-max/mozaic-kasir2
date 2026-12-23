@@ -20,3 +20,10 @@ input[type=email]:focus{border-color:#3556e0;box-shadow:0 0 0 3px rgba(53,86,224
 .msg.bad{background:#fdecee;color:#a1263a;border:1px solid #f5c2c9}
 .msg.info{background:#eef3ff;color:#2d49c4;border:1px solid #c5d3fa}
 .fine{margin:18px 0 0;text-align:center;color:#8a93ad;font-size:12px}
+
+.step{margin:0 0 4px;text-align:center;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:#3556e0}
+.who{margin:0 0 16px;text-align:center;font-size:13px;color:#6b7694}
+input[type=text],input[type=password]{width:100%;font:inherit;font-size:15px;padding:12px 14px;border:1px solid #d5dcf0;border-radius:12px;margin-bottom:12px;outline:none}
+input[type=text]:focus,input[type=password]:focus{border-color:#3556e0;box-shadow:0 0 0 3px rgba(53,86,224,.15)}
+.lnk{display:block;width:100%;margin-top:12px;background:none;border:0;font:inherit;font-size:13px;color:#3556e0;cursor:pointer;text-align:center;text-decoration:underline}
+.hint{margin:-6px 0 12px;font-size:12px;color:#8a93ad}

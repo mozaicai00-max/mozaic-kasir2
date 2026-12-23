@@ -1,5 +1,6 @@
 /* ===== START ===== */
 applyBrand();
+try{if(Sync.enabled())Sync.start()}catch(e){}
 (function () {
   var h = location.hash || '', pv = null;
   try { pv = JSON.parse(localStorage.getItem('mz_ks_inv') || 'null'); } catch (e) {}
