@@ -4,13 +4,15 @@ import { createClient } from '@/lib/supabase/client';
 import { authConfigured } from '@/lib/auth-config';
 
 const ERR = {
-  invalid_room: 'ID Ruang harus 3 sampai 40 karakter: huruf kecil, angka, tanda - atau _ (tanpa spasi).',
+  invalid_room: 'ID Ruang harus 3 sampai 40 karakter: huruf, angka, spasi, tanda - atau _.',
   weak_password: 'Password ruang minimal 6 karakter.',
   wrong_password: 'Password ruang salah.',
   locked: 'Terlalu banyak percobaan yang gagal. Coba lagi dalam 10 menit.',
   not_authenticated: 'Sesi login berakhir. Silakan masuk lagi.'
 };
 const ROOM_RE = /^[a-z0-9][a-z0-9_-]{2,39}$/;
+/* "Toko Mozaic" -> "toko-mozaic": huruf kecil, spasi diubah menjadi tanda hubung */
+const toRoomId = (s) => s.trim().toLowerCase().replace(/\s+/g, '-');
 
 export default function RuangPage() {
   const [who, setWho] = useState('');
@@ -46,7 +48,7 @@ export default function RuangPage() {
 
   const masuk = async (ev) => {
     ev.preventDefault();
-    const id = room.trim().toLowerCase();
+    const id = toRoomId(room);
     if (!ROOM_RE.test(id)) { setMsg({ t: 'bad', s: ERR.invalid_room }); return; }
     if (pw.length < 6) { setMsg({ t: 'bad', s: ERR.weak_password }); return; }
     setBusy(true); setMsg(null);
@@ -92,7 +94,8 @@ export default function RuangPage() {
 
       <form onSubmit={masuk} noValidate>
         <label htmlFor="rid">ID Ruang</label>
-        <input id="rid" type="text" autoComplete="off" autoCapitalize="none" spellCheck="false" placeholder="contoh: toko-mawar" value={room} onChange={(e) => setRoom(e.target.value)} />
+        <input id="rid" type="text" autoComplete="off" autoCapitalize="none" spellCheck="false" placeholder="contoh: Toko Mozaic" value={room} onChange={(e) => setRoom(e.target.value)} />
+        {room.trim() && toRoomId(room) !== room.trim() && <p className="hint">Disimpan sebagai: {toRoomId(room)}</p>}
         <label htmlFor="rpw">Password Ruang</label>
         <div className="pw">
           <input id="rpw" type={lihat ? 'text' : 'password'} autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck="false" placeholder="minimal 6 karakter" value={pw} onChange={(e) => setPw(e.target.value)} />
@@ -104,6 +107,7 @@ export default function RuangPage() {
             )}
           </button>
         </div>
+        <p className="hint">Gunakan password kuat</p>
         <button type="submit" className="btn p" disabled={busy}>Masuk / Buat Ruang</button>
       </form>
 
