@@ -184,6 +184,87 @@ revoke execute on function public.join_room(text, text), public.room_status(text
 grant  execute on function public.join_room(text, text), public.room_status(text), public.get_rev(text),
   public.get_state(text), public.save_state(text, jsonb, bigint), public.leave_room(text) to authenticated;
 
+-- ---------- Ubah password dan ID ruang (hanya akun yang login, bukan tamu) ----------
+-- Agar ID ruang bisa diganti, kunci asing ikut berubah otomatis (aman dijalankan ulang).
+do $$ begin
+  alter table public.room_members drop constraint if exists room_members_room_id_fkey;
+  alter table public.room_members add constraint room_members_room_id_fkey
+    foreign key (room_id) references public.rooms(id) on delete cascade on update cascade;
+  alter table public.room_state drop constraint if exists room_state_room_id_fkey;
+  alter table public.room_state add constraint room_state_room_id_fkey
+    foreign key (room_id) references public.rooms(id) on delete cascade on update cascade;
+  alter table public.room_rev drop constraint if exists room_rev_room_id_fkey;
+  alter table public.room_rev add constraint room_rev_room_id_fkey
+    foreign key (room_id) references public.rooms(id) on delete cascade on update cascade;
+end $$;
+
+create or replace function public.is_guest()
+returns boolean language sql stable set search_path = public as $$
+  select coalesce((auth.jwt() ->> 'is_anonymous')::boolean, false);
+$$;
+
+create or replace function public.change_room_password(p_room text, p_old text, p_new text, p_kick_others boolean default false)
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+declare
+  v_uid uuid := auth.uid(); v_room text := lower(btrim(coalesce(p_room, ''))); v_hash text;
+begin
+  if v_uid is null then return jsonb_build_object('ok', false, 'error', 'not_authenticated'); end if;
+  if public.is_guest() then return jsonb_build_object('ok', false, 'error', 'guest_not_allowed'); end if;
+  if not exists (select 1 from public.room_members where room_id = v_room and user_id = v_uid) then
+    return jsonb_build_object('ok', false, 'error', 'not_member');
+  end if;
+  if p_new is null or length(p_new) < 6 or length(p_new) > 72 then return jsonb_build_object('ok', false, 'error', 'weak_password'); end if;
+  if (select count(*) from public.room_attempts where user_id = v_uid and at > now() - interval '10 minutes') >= 5
+     or (select count(*) from public.room_attempts where room_id = v_room and at > now() - interval '10 minutes') >= 12 then
+    return jsonb_build_object('ok', false, 'error', 'locked');
+  end if;
+  select password_hash into v_hash from public.rooms where id = v_room;
+  if v_hash is null or crypt(coalesce(p_old, ''), v_hash) <> v_hash then
+    insert into public.room_attempts (room_id, user_id) values (v_room, v_uid);
+    return jsonb_build_object('ok', false, 'error', 'wrong_password');
+  end if;
+  update public.rooms set password_hash = crypt(p_new, gen_salt('bf', 10)) where id = v_room;
+  if coalesce(p_kick_others, false) then
+    delete from public.room_members where room_id = v_room and user_id <> v_uid;
+  end if;
+  return jsonb_build_object('ok', true, 'kicked', coalesce(p_kick_others, false));
+end $$;
+
+create or replace function public.rename_room(p_room text, p_new_room text, p_password text)
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+declare
+  v_uid uuid := auth.uid(); v_room text := lower(btrim(coalesce(p_room, ''))); v_new text := lower(btrim(coalesce(p_new_room, ''))); v_hash text;
+begin
+  if v_uid is null then return jsonb_build_object('ok', false, 'error', 'not_authenticated'); end if;
+  if public.is_guest() then return jsonb_build_object('ok', false, 'error', 'guest_not_allowed'); end if;
+  if not exists (select 1 from public.room_members where room_id = v_room and user_id = v_uid) then
+    return jsonb_build_object('ok', false, 'error', 'not_member');
+  end if;
+  if v_new !~ '^[a-z0-9][a-z0-9_-]{2,39}$' then return jsonb_build_object('ok', false, 'error', 'invalid_room'); end if;
+  if v_new = v_room then return jsonb_build_object('ok', false, 'error', 'same_room'); end if;
+  if (select count(*) from public.room_attempts where user_id = v_uid and at > now() - interval '10 minutes') >= 5
+     or (select count(*) from public.room_attempts where room_id = v_room and at > now() - interval '10 minutes') >= 12 then
+    return jsonb_build_object('ok', false, 'error', 'locked');
+  end if;
+  select password_hash into v_hash from public.rooms where id = v_room;
+  if v_hash is null or crypt(coalesce(p_password, ''), v_hash) <> v_hash then
+    insert into public.room_attempts (room_id, user_id) values (v_room, v_uid);
+    return jsonb_build_object('ok', false, 'error', 'wrong_password');
+  end if;
+  if exists (select 1 from public.rooms where id = v_new) then return jsonb_build_object('ok', false, 'error', 'room_exists'); end if;
+  begin
+    update public.rooms set id = v_new where id = v_room;   -- anggota, data, dan revisi ikut pindah (on update cascade)
+  exception when unique_violation then
+    return jsonb_build_object('ok', false, 'error', 'room_exists');
+  end;
+  return jsonb_build_object('ok', true, 'room', v_new);
+end $$;
+
+revoke execute on function public.is_guest(), public.change_room_password(text, text, text, boolean),
+  public.rename_room(text, text, text) from public, anon;
+grant  execute on function public.is_guest(), public.change_room_password(text, text, text, boolean),
+  public.rename_room(text, text, text) to authenticated;
+
 -- ---------- Real-time: kirim notifikasi saat nomor revisi berubah ----------
 do $$ begin
   if exists (select 1 from pg_publication where pubname = 'supabase_realtime')

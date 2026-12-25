@@ -114,6 +114,15 @@ secara real-time, walau akunnya berbeda atau tanpa login.
 - Real-time memakai Supabase Realtime. Bila terputus, polling tiap 8 detik menjadi cadangan.
 - `ALLOWED_EMAILS` hanya membatasi akun Google/email. Tamu masuk lewat Room ID + password.
 
+### Halaman Pengaturan Kasir (tab)
+
+Empat tab horizontal: **Profil & Branding Toko** (nama toko, struk, pajak, logo, QRIS; tombol Simpan menempel di bawah),
+**Ruang Sinkron & Akun**, **Multi-Kasir**, dan **Pembersihan Data**. Isian yang belum disimpan tidak hilang saat pindah tab.
+
+Di tab Ruang Sinkron & Akun, akun yang login dengan Google/email bisa **mengubah password ruang** (opsional: keluarkan semua
+perangkat lain) dan **mengubah ID ruang** (data ikut pindah, perangkat lain harus memasukkan ID baru). Tamu tidak bisa mengubahnya.
+Fungsinya ada di `supabase/schema.sql` (`change_room_password`, `rename_room`), jadi jalankan ulang file itu di Supabase setelah memperbarui kode.
+
 ### Batasan
 
 - Data Multi-Kasir (akun kasir tambahan dan link undangan) tetap lokal per perangkat, belum ikut tersinkron.

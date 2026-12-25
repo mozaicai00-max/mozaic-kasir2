@@ -117,10 +117,18 @@ window.Sync = (function () {
     document.addEventListener('visibilitychange', function () { if (!document.hidden) cycle(); });
     cycle();
   }
+  /* tunggu sampai tidak ada perubahan yang tertunda (dipakai sebelum mengganti ID ruang) */
+  async function flush() {
+    if (!started) return;
+    for (var i = 0; i < 40; i++) {
+      if (!running && !dirty && st === 'ok') return;
+      if (!running) await cycle(); else await new Promise(function (r) { setTimeout(r, 250); });
+    }
+  }
   function stop() { started = false; clearInterval(tPoll); clearTimeout(tDeb); clearTimeout(tRetry); try { if (chan) sb.removeChannel(chan); } catch (e) {} }
 
   return {
-    enabled: enabled, start: start, stop: stop, mark: mark, now: cycle,
+    enabled: enabled, start: start, stop: stop, mark: mark, now: cycle, flush: flush,
     room: function () { return room || C.room || ''; },
     info: function () { return { room: room || C.room || '', status: st, text: text(), error: err, realtime: rt, rev: meta.rev }; }
   };
