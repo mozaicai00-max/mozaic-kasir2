@@ -114,6 +114,21 @@ secara real-time, walau akunnya berbeda atau tanpa login.
 - Real-time memakai Supabase Realtime. Bila terputus, polling tiap 8 detik menjadi cadangan.
 - `ALLOWED_EMAILS` hanya membatasi akun Google/email. Tamu masuk lewat Room ID + password.
 
+### Member / Keanggotaan
+
+Menu **Member** (khusus akun dengan hak "Pengaturan"):
+- **Impor Excel/CSV**: file `.xlsx` atau `.csv` dengan dua kolom, **ID Member** (mis. `BSN-001`) dan **Nama Anggota**. Judul kolom boleh ada atau tidak.
+  Ada pratinjau (baru, diperbarui, sama, dilewati beserta alasannya) sebelum disimpan. Mengimpor file yang sama lagi tidak membuat data ganda,
+  dan ID yang sama (huruf besar/kecil diabaikan) hanya memperbarui nama. Hanya lembar pertama yang dibaca. Format `.xls` lama tidak didukung.
+- **Di halaman transaksi**: kolom **ID Member** (ketik lalu Enter, atau tombol **Scan** kamera). Pemindai barcode USB juga bisa dipakai
+  di kolom pencarian produk: kode yang tidak cocok dengan produk dicek sebagai ID member. Nama member tampil di keranjang dan dicatat
+  di transaksi, struk, dan riwayat. Selama member dipilih, harga anggota produk (bila diisi) dipakai.
+- **Pengaturan diskon member**: Nonaktif, **Otomatis** untuk semua member (persentase atau nominal Rupiah), atau **Manual** (kasir mengisi
+  potongan per transaksi). Potongan dihitung dari total setelah diskon transaksi dan tidak pernah melebihi total belanja.
+- Daftar member memuat jumlah transaksi, total belanja, dan total hemat, plus riwayat belanja per member. Member disimpan sebagai pelanggan
+  bertipe Anggota, sehingga ikut tersinkron antar perangkat. Mereka tidak ditampilkan di daftar Pelanggan biasa.
+- Pembaca Excel memakai JSZip (`public/vendor/jszip.min.js`), dimuat hanya saat Anda mengimpor.
+
 ### Halaman Pengaturan Kasir (tab)
 
 Empat tab horizontal: **Profil & Branding Toko** (nama toko, struk, pajak, logo, QRIS; tombol Simpan menempel di bawah),

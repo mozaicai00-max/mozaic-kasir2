@@ -89,3 +89,9 @@ label{display:block;margin-bottom:8px;color:var(--mt)}label input,label select,l
 .hint2{margin:-2px 0 10px;font-size:13px;color:var(--mt)}
 .chk{display:flex;gap:8px;align-items:flex-start;color:var(--tx);margin:4px 0 6px}.chk input{width:auto;margin-top:3px}
 @media(max-width:860px){.sgrid{grid-template-columns:1fr}.fgrid{grid-template-columns:1fr}.stab{padding:10px 14px}}
+
+/* ===== Member ===== */
+.mrow{display:flex;gap:6px}.mrow input{flex:1;min-width:0}
+.mchip{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;margin:6px 0 10px;border:1px solid #bfe6d0;background:#e8f7ef;color:#12683f;border-radius:10px}
+.mchip .mt{color:#2f7a55}
+.mauto{margin:2px 0 8px;padding:10px;border:1px dashed var(--ln);border-radius:10px;background:var(--soft)}

@@ -7,14 +7,14 @@ import { authConfigured } from '@/lib/auth-config';
 export const MODULES = [
   '00-config', '01-storage', '02-api', '03-auth', '04-merge', '05-sync',
   '10-core', '20-dashboard', '30-transaksi', '35-scan', '40-struk',
-  '50-produk', '60-stok', '70-riwayat', '80-pelanggan', '90-laporan',
+  '50-produk', '60-stok', '70-riwayat', '80-pelanggan', '85-member', '90-laporan',
   '95-pengeluaran', '96-pengaturan', '99-boot'
 ];
 
 function load(name) {
   return new Promise((resolve, reject) => {
     const s = document.createElement('script');
-    s.src = `/kasir/${name}.js?v=3`;
+    s.src = `/kasir/${name}.js?v=4`;
     s.onload = resolve;
     s.onerror = () => reject(new Error('Gagal memuat modul ' + name));
     document.body.appendChild(s);

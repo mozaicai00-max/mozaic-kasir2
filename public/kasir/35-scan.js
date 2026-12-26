@@ -10,7 +10,7 @@ const stop=()=>{run=false;try{rd&&rd.reset()}catch(e){}if(stream)stream.getTrack
 q('#sx').onclick=q('#sd').onclick=stop;
 const msg=(t,k)=>{st.textContent=t;st.className=k||'mt'};
 const hit=(code,force)=>{code=String(code||'').trim();if(!code)return;const now=Date.now();if(!force&&code==last&&now-lt<2500)return;last=code;lt=now;if(cb){beep(true);stop();cb(code);return}
-const p=S.prod.find(p=>p.aktif&&(p.bar==code||p.sku==code));if(!p){beep(false);return msg(`Barcode ${code} tidak ditemukan di produk`,'bad')}
+const p=S.prod.find(p=>p.aktif&&(p.bar==code||p.sku==code));if(!p){const mm=memFind(code);if(mm){memApply(code);return msg('Member: '+mm.nama,'ok')}beep(false);return msg(`Barcode ${code} tidak ditemukan di produk atau member`,'bad')}
 if(((cart.find(l=>l.id==p.id)||{}).qty||0)+1>p.stok){beep(false);return msg(`Stok ${p.nama} hanya ${p.stok}`,'bad')}
 add(p.id);beep(true);msg(`${p.nama} masuk keranjang`,'ok')};
 q('#sa').onclick=()=>{hit(q('#sm').value,true);q('#sm').value=''};q('#sm').onkeydown=e=>{if(e.key=='Enter'){e.preventDefault();q('#sa').onclick()}};
